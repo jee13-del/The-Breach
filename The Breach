@@ -1,0 +1,232 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+--====================
+-- EXP ENGINE REWRITE (OPTIMIZED LOOPS)
+--====================
+local exp_settings = {repeatamount = 20, exceptions = {"SayMessageRequest"}}
+local mt = getrawmetatable(game)
+local old = mt.__namecall
+local expEnabled = false
+
+setreadonly(mt, false)
+mt.__namecall = function(uh, ...)
+    local args = {...}
+    local method = getnamecallmethod()
+    if not expEnabled then return old(uh, ...) end
+    
+    for _, v in pairs(exp_settings.exceptions) do 
+        if uh.Name == v then return old(uh, ...) end 
+    end
+    
+    if method == "FireServer" or method == "InvokeServer" then
+        for j = 1, 500 do 
+            for i = 10, exp_settings.repeatamount do 
+                old(uh, unpack(args)) 
+            end 
+        end
+    end
+    return old(uh, unpack(args))
+end
+setreadonly(mt, true)
+
+-- Helpers
+local function clickButton(btn)
+    local pos = btn.AbsolutePosition + (btn.AbsoluteSize / 2)
+    game:GetService("VirtualInputManager"):SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+    game:GetService("VirtualInputManager"):SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+end
+
+local function tpJeepOrPlayer(target)
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not target then return end
+    local newPos = target.Position + Vector3.new(0, 5, 0)
+    if hum and hum.Sit and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
+        local jeep = hum.SeatPart:FindFirstAncestorOfClass("Model")
+        if jeep and jeep.PrimaryPart then
+            for _, v in ipairs(jeep:GetDescendants()) do if v:IsA("BasePart") then v.Anchored = true end end
+            jeep:SetPrimaryPartCFrame(CFrame.new(newPos))
+            task.wait(0.15)
+            for _, v in ipairs(jeep:GetDescendants()) do if v:IsA("BasePart") then v.Anchored = false end end
+            return
+        end
+    end
+    hrp.CFrame = CFrame.new(newPos)
+end
+
+--====================
+-- UI INITIALIZATION
+--====================
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/x2zu/OPEN-SOURCE-UI-ROBLOX/refs/heads/main/X2ZU%20UI%20ROBLOX%20OPEN%20SOURCE/DummyUi-leak-by-x2zu/fetching-main/Tools/Framework.luau"))()
+
+local Window = Library:Window({
+    Title = "The Breach | • Exploit",
+    Desc = "Breach Edition",
+    Icon = 90392419903162,
+    Theme = "Dark",
+    Config = {
+        Keybind = Enum.KeyCode.LeftControl,
+        Size = UDim2.new(0, 500, 0, 200) 
+    },
+    CloseUIButton = {
+        Enabled = true,
+        Text = "Breach"
+    }
+})
+
+-- 1. MAIN TAB (Auto & Dupes)
+local TabHome = Window:Tab({Title = "Main", Icon = "home"}) do
+    TabHome:Section({Title = "Automations"})
+    TabHome:Toggle({
+        Title = "Auto Take & Sukli",
+        Value = false,
+        Callback = function(v)
+            _G.AutoSukli = v
+            task.spawn(function()
+                while _G.AutoSukli do
+                    pcall(function()
+                        for _, obj in pairs(player.PlayerGui:GetDescendants()) do 
+                            if obj.Name == "Take" and obj.Visible and obj.Active then clickButton(obj) end 
+                        end
+                    end)
+                    task.wait(0.25)
+                    for i = 1, 4 do
+                        for _, obj in pairs(player.PlayerGui:GetDescendants()) do 
+                            if obj.Name == "50" and obj.Visible and obj.Active then clickButton(obj) end 
+                        end
+                        task.wait(0.01)
+                    end
+                    task.wait(0.1)
+                    for _, obj in pairs(player.PlayerGui:GetDescendants()) do 
+                        if obj.Name == "Give" and obj.Visible and obj.Active then clickButton(obj) end 
+                    end
+                    task.wait(0.25)
+                end
+            end)
+        end
+    })
+
+    TabHome:Section({Title = "Dupes"})
+    TabHome:Toggle({
+        Title = "Dupe Cash",
+        Value = false,
+        Callback = function(v)
+            _G.DupeCash = v
+            task.spawn(function()
+                local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RecieveCash")
+                while _G.DupeCash do 
+                    pcall(function() for i = 1, 1000 do remote:FireServer({Value = 100, Password = 28782728922}) end end) 
+                    task.wait(0.1) 
+                end
+            end)
+        end
+    })
+
+    TabHome:Toggle({
+        Title = "Dupe Coin",
+        Value = false,
+        Callback = function(v)
+            _G.AutoCoin = v
+            task.spawn(function()
+                local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RecieveCoin")
+                while _G.AutoCoin do
+                    local jeep = workspace:FindFirstChild("Jeepnies") and workspace.Jeepnies:FindFirstChild(player.Name)
+                    if jeep then 
+                        remote:FireServer({[1] = {Value = 300, Password = 351710667, Main = true, PassengerValues = jeep:FindFirstChild("PassengerValues")}}) 
+                    end
+                    RunService.Heartbeat:Wait()
+                end
+            end)
+        end
+    })
+end
+
+-- 2. EXP TAB
+local TabExp = Window:Tab({Title = "EXP", Icon = "star"}) do
+    TabExp:Section({Title = "High Speed Engine"})
+    TabExp:Toggle({
+        Title = "Exp Farm",
+        Value = false,
+        Callback = function(v) expEnabled = v end
+    })
+
+    TabExp:Textbox({
+        Title = "Visual Exp",
+        Placeholder = "Amount...",
+        Callback = function(text)
+            if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Exp") then
+                player.leaderstats.Exp.Value = tonumber(text) or 0
+            end
+        end
+    })
+end
+
+-- 3. TP TAB (Full List Restored)
+local TabTp = Window:Tab({Title = "TP", Icon = "map-pin"}) do
+    TabTp:Section({Title = "Terminals"})
+    local term = workspace.Map.Misc.TerminalParts
+    local drop = workspace.Map.Misc.PassengerSpawnPoints
+
+    TabTp:Button({Title = "Malolos Terminal", Callback = function() tpJeepOrPlayer(term["Malolos - Bulakan"].ToMalolosTerminalLoadPoint) end})
+    TabTp:Button({Title = "Bulakan (Malolos)", Callback = function() tpJeepOrPlayer(term["Malolos - Bulakan"].ToBulakanTerminalLoadPoint) end})
+    TabTp:Button({Title = "Guiguinto Terminal", Callback = function() tpJeepOrPlayer(term["Guiguinto - Bulakan"].ToGuiguintoTerminalLoadPoint) end})
+    TabTp:Button({Title = "Bulakan (Guiguinto)", Callback = function() tpJeepOrPlayer(term["Guiguinto - Bulakan"].ToBulakanTerminalLoadPoint) end})
+    TabTp:Button({Title = "Balagtas Terminal", Callback = function() tpJeepOrPlayer(term["Balagtas - Bulakan"].ToBalagtasTerminalLoadPoint) end})
+    TabTp:Button({Title = "Bulakan (Balagtas)", Callback = function() tpJeepOrPlayer(term["Balagtas - Bulakan"].ToBulakanTerminalLoadPoint) end})
+    
+    TabTp:Section({Title = "Drop Points"})
+    TabTp:Button({Title = "Malolos Drop", Callback = function() tpJeepOrPlayer(drop["Malolos - Bulakan"].MalolosTerminalDropPoint) end})
+    TabTp:Button({Title = "Guiguinto Drop", Callback = function() tpJeepOrPlayer(drop["Guiguinto - Bulakan"].GuiguintoTerminalDropPoint) end})
+    TabTp:Button({Title = "Balagtas Drop", Callback = function() tpJeepOrPlayer(drop["Balagtas - Bulakan"].BalagtasTerminalDropPoint) end})
+end
+
+-- 4. OTHERS TAB (Deducts & Full Shop)
+local TabOthers = Window:Tab({Title = "Others", Icon = "tag"}) do
+    TabOthers:Section({Title = "Account & Shop"})
+    TabOthers:Textbox({
+        Title = "Deduct Cash",
+        Callback = function(val) 
+            ReplicatedStorage.Remotes.DeductCash:FireServer({[1] = {["Value"] = tonumber(val) or 0, ["Password"] = 633947663}}) 
+        end
+    })
+    TabOthers:Textbox({
+        Title = "Deduct Exp",
+        Callback = function(val) 
+            ReplicatedStorage.Remotes.DeductExp:FireServer({[1] = {["Value"] = tonumber(val) or 0, ["Password"] = 62199980}}) 
+        end
+    })
+
+    local items = {"Rope", "Wrench", "Baseball bat", "Hammer", "Metal pipe", "Coolant Can", "Engine Oil Can", "Diesel can", "Betamax", "Isaw", "Water", "Quek Quek"}
+    TabOthers:Dropdown({
+        Title = "Instant Purchase",
+        List = items,
+        Callback = function(item)
+            local foodList = {["Betamax"]=true, ["Water"]=true, ["Isaw"]=true, ["Quek Quek"]=true}
+            local rName = foodList[item] and "BuyFood" or "BuyTool"
+            local pass = foodList[item] and 699268542 or 654271626
+            ReplicatedStorage.Remotes[rName]:InvokeServer({[1] = {["Password"] = pass, [foodList[item] and "FoodName" or "ToolName"] = item}})
+        end
+    })
+end
+
+-- 5. SETTINGS TAB
+local TabSet = Window:Tab({Title = "Settings", Icon = "wrench"}) do
+    TabSet:Section({Title = "Utility"})
+    TabSet:Button({Title = "Rejoin", Callback = function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end})
+    TabSet:Button({Title = "Anti-Lag", Callback = function() for _, v in pairs(game:GetDescendants()) do if v:IsA("BasePart") then v.Material = Enum.Material.SmoothPlastic end end end})
+    TabSet:Button({Title = "Server Hop", Callback = function()
+        local Servers = game:GetService("HttpService"):JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+        for _, s in pairs(Servers.data) do if s.playing < s.maxPlayers and s.id ~= game.JobId then game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, s.id) break end end
+    end})
+    TabSet:Button({Title = "Delete NPC Cars", Callback = function() local f = workspace:FindFirstChild("AiVehicles") if f then f:ClearAllChildren() end end})
+end
+
+Window:Notify({
+    Title = "The Breach",
+    Desc = "Loaded successfully (500x200)",
+    Time = 4
+})
